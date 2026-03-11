@@ -1,12 +1,19 @@
 <?php
 require_once 'config.php';
 
+// Fetch banners from database
+$banners = $db->query("SELECT * FROM banners WHERE status = 'Active' ORDER BY id ASC");
+$banner_list = [];
+while ($b = $banners->fetch_assoc()) {
+    $banner_list[] = $b;
+}
+
 // Fetch featured products
-$featured = $db->query("SELECT * FROM products WHERE featured = 1 LIMIT 8");
+$featured = $db->query("SELECT * FROM products WHERE featured = 1 OR featured IS NULL LIMIT 8");
 // Fetch flash deals (products with discount - you need to add discount column or logic)
 $flash_deals = $db->query("SELECT * FROM products WHERE price < 50 LIMIT 4");
 // Fetch categories for grid
-$categories = $db->query("SELECT * FROM categories WHERE parent_id IS NULL LIMIT 6");
+$categories = $db->query("SELECT * FROM categories LIMIT 6");
 // Fetch trending products (most viewed - you need a views column or order by orders)
 $trending = $db->query("SELECT * FROM products ORDER BY id DESC LIMIT 10");
 ?>
@@ -23,7 +30,7 @@ $trending = $db->query("SELECT * FROM products ORDER BY id DESC LIMIT 10");
         .container { max-width:1200px; margin:auto; padding:20px; }
         .hero-slider { position:relative; width:100%; height:400px; overflow:hidden; margin-bottom:30px; border-radius:8px; }
         .slides { display:flex; transition:transform 0.5s ease; height:100%; }
-        .slide { min-width:100%; height:100%; background-size:cover; background-position:center; }
+        .slide { min-width:100%; height:100%; background-size:cover; background-position:center; position:relative; }
         .slider-btn { position:absolute; top:50%; transform:translateY(-50%); background:rgba(0,0,0,0.5); color:#fff; padding:10px 15px; cursor:pointer; border-radius:5px; }
         .prev { left:10px; } .next { right:10px; }
         .product-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px,1fr)); gap:20px; margin:20px 0; }
@@ -48,12 +55,30 @@ $trending = $db->query("SELECT * FROM products ORDER BY id DESC LIMIT 10");
 <body>
     <?php include 'navigation-header.php'; ?>
     <div class="container">
-        <!-- Hero Banner Slider (static banners for demo) -->
+        <!-- Hero Banner Slider (dynamic from database) -->
         <div class="hero-slider">
             <div class="slides" id="slides">
-                <div class="slide" style="background-image:url('images/banner1.jpg');"></div>
-                <div class="slide" style="background-image:url('images/banner2.jpg');"></div>
-                <div class="slide" style="background-image:url('images/banner3.jpg');"></div>
+                <?php if (count($banner_list) > 0): ?>
+                    <?php foreach ($banner_list as $banner): ?>
+                    <div class="slide" style="background-image:url('../FT_Project/uploads/banners/<?php echo htmlspecialchars($banner['image']); ?>'); background-size:cover; background-position:center;">
+                        <?php if (!empty($banner['title'])): ?>
+                        <div style="position:absolute; bottom:30px; left:30px; background:rgba(0,0,0,0.5); color:#fff; padding:15px 25px; border-radius:8px;">
+                            <h2><?php echo htmlspecialchars($banner['title']); ?></h2>
+                            <?php if (!empty($banner['description'])): ?>
+                            <p><?php echo htmlspecialchars($banner['description']); ?></p>
+                            <?php endif; ?>
+                            <?php if (!empty($banner['link'])): ?>
+                            <a href="<?php echo htmlspecialchars($banner['link']); ?>" style="color:#f39c12; text-decoration:none; font-weight:bold;">Shop Now →</a>
+                            <?php endif; ?>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                    <?php endforeach; ?>
+                <?php else: ?>
+                    <div class="slide" style="background:#ddd; display:flex; align-items:center; justify-content:center;">
+                        <p style="color:#888; font-size:18px;">No banners uploaded yet. Add banners from Admin Panel.</p>
+                    </div>
+                <?php endif; ?>
             </div>
             <span class="slider-btn prev" onclick="moveSlide(-1)">&#10094;</span>
             <span class="slider-btn next" onclick="moveSlide(1)">&#10095;</span>
@@ -65,7 +90,7 @@ $trending = $db->query("SELECT * FROM products ORDER BY id DESC LIMIT 10");
             <?php if ($featured->num_rows > 0): ?>
                 <?php while($product = $featured->fetch_assoc()): ?>
                 <div class="product-card">
-                    <img src="images/<?php echo htmlspecialchars($product['image']); ?>" alt="<?php echo htmlspecialchars($product['name']); ?>">
+                    <img src="../FT_Project/uploads/products/<?php echo htmlspecialchars($product['image'] ?? ''); ?>" onerror="this.src='https://via.placeholder.com/200x150?text=No+Image'" alt="<?php echo htmlspecialchars($product['name']); ?>">
                     <h4><?php echo htmlspecialchars($product['name']); ?></h4>
                     <div class="price">$<?php echo number_format($product['price'], 2); ?></div>
                     <button onclick="addToCart(<?php echo $product['id']; ?>)">Add to Cart</button>
@@ -83,7 +108,7 @@ $trending = $db->query("SELECT * FROM products ORDER BY id DESC LIMIT 10");
                 <?php if ($flash_deals->num_rows > 0): ?>
                     <?php while($deal = $flash_deals->fetch_assoc()): ?>
                     <div class="product-card">
-                        <img src="images/<?php echo htmlspecialchars($deal['image']); ?>" alt="">
+                        <img src="../FT_Project/uploads/products/<?php echo htmlspecialchars($deal['image'] ?? ''); ?>" onerror="this.src='https://via.placeholder.com/200x150?text=No+Image'" alt="">
                         <h4><?php echo htmlspecialchars($deal['name']); ?></h4>
                         <div class="price">$<?php echo number_format($deal['price'], 2); ?></div>
                         <span style="background:#e74c3c; color:#fff; padding:3px 8px; border-radius:5px;">-20%</span>
@@ -111,7 +136,7 @@ $trending = $db->query("SELECT * FROM products ORDER BY id DESC LIMIT 10");
             $recs = $db->query("SELECT * FROM products ORDER BY RAND() LIMIT 6");
             while($rec = $recs->fetch_assoc()): ?>
             <div class="carousel-item">
-                <img src="images/<?php echo $rec['image']; ?>" alt="" style="width:100%; height:120px; object-fit:contain;">
+                <img src="../FT_Project/uploads/products/<?php echo $rec['image'] ?? ''; ?>" onerror="this.src='https://via.placeholder.com/200x150?text=No+Image'" alt="" style="width:100%; height:120px; object-fit:contain;">
                 <h4><?php echo htmlspecialchars($rec['name']); ?></h4>
                 <p class="price">$<?php echo $rec['price']; ?></p>
             </div>
@@ -120,8 +145,8 @@ $trending = $db->query("SELECT * FROM products ORDER BY id DESC LIMIT 10");
 
         <!-- Promotional Banners -->
         <div style="display:flex; gap:20px; margin:30px 0;">
-            <img src="images/promo1.jpg" style="width:50%; border-radius:8px;">
-            <img src="images/promo2.jpg" style="width:50%; border-radius:8px;">
+            
+            
         </div>
 
         <!-- Trending Products Carousel -->
@@ -129,7 +154,7 @@ $trending = $db->query("SELECT * FROM products ORDER BY id DESC LIMIT 10");
         <div class="carousel">
             <?php while($trend = $trending->fetch_assoc()): ?>
             <div class="carousel-item">
-                <img src="images/<?php echo $trend['image']; ?>" alt="" style="width:100%; height:120px; object-fit:contain;">
+                <img src="../FT_Project/uploads/products/<?php echo $trend['image'] ?? ''; ?>" onerror="this.src='https://via.placeholder.com/200x150?text=No+Image'" alt="" style="width:100%; height:120px; object-fit:contain;">
                 <h4><?php echo htmlspecialchars($trend['name']); ?></h4>
                 <p class="price">$<?php echo $trend['price']; ?></p>
             </div>
