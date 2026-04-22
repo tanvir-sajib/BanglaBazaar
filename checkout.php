@@ -9,12 +9,11 @@ if (!isset($_SESSION['user_id'])) {
 
 $user_id = $_SESSION['user_id'];
 
-// Fetch user's saved addresses (simplified - we'll use a dummy address)
-// In a real app, you'd have an addresses table
-$addresses = [
-    ['id' => 1, 'name' => 'John Doe', 'address' => '123 Main St, Apt 4B, New York, NY 10001', 'phone' => '123-456-7890', 'default' => true],
-    ['id' => 2, 'name' => 'Jane Doe', 'address' => '456 Oak Ave, Los Angeles, CA 90001', 'phone' => '987-654-3210', 'default' => false],
-];
+// Fetch user's real saved address from DB
+$addr_res = $db->prepare("SELECT * FROM user_addresses WHERE user_id = ? ORDER BY is_default DESC LIMIT 5");
+$addr_res->bind_param('i', $user_id);
+$addr_res->execute();
+$addresses = $addr_res->get_result()->fetch_all(MYSQLI_ASSOC);
 
 // Fetch cart items
 $cart_query = "
@@ -64,6 +63,7 @@ $total = $subtotal + $shipping;
     <div class="checkout-container">
         <div class="checkout-form">
             <form action="place-order.php" method="POST" id="checkoutForm">
+                <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
                 <!-- Address Form -->
                 <div class="section">
                     <h3>Delivery Address</h3>
@@ -94,11 +94,11 @@ $total = $subtotal + $shipping;
                     <div class="shipping-method">
                         <label class="method-option selected" onclick="selectShipping(this)">
                             <input type="radio" name="shipping" value="standard" checked style="display:none;">
-                            <i class="fas fa-truck"></i> Standard (3-5 days) - Free
+                            <i class="fas fa-truck"></i> Standard (3-5 days) - ৳60
                         </label>
                         <label class="method-option" onclick="selectShipping(this)">
                             <input type="radio" name="shipping" value="express" style="display:none;">
-                            <i class="fas fa-rocket"></i> Express (1-2 days) - $9.99
+                            <i class="fas fa-rocket"></i> Express (1-2 days) - ৳120
                         </label>
                     </div>
                 </div>
@@ -143,13 +143,13 @@ $total = $subtotal + $shipping;
             <?php foreach ($items as $item): ?>
             <div style="display:flex; justify-content:space-between; margin:10px 0;">
                 <span><?php echo htmlspecialchars($item['name']); ?> x<?php echo $item['quantity']; ?></span>
-                <span>$<?php echo number_format($item['price'] * $item['quantity'], 2); ?></span>
+                <span>৳<?php echo number_format($item['price'] * $item['quantity'], 2); ?></span>
             </div>
             <?php endforeach; ?>
             <hr>
             <div style="display:flex; justify-content:space-between; margin:15px 0;">
                 <span>Subtotal</span>
-                <span>$<?php echo number_format($subtotal, 2); ?></span>
+                <span>৳<?php echo number_format($subtotal, 2); ?></span>
             </div>
             <div style="display:flex; justify-content:space-between; margin:15px 0;">
                 <span>Shipping</span>
@@ -158,7 +158,7 @@ $total = $subtotal + $shipping;
             <hr>
             <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:20px; margin-top:15px;">
                 <span>Total</span>
-                <span id="total-amount">$<?php echo number_format($total, 2); ?></span>
+                <span id="total-amount">৳<?php echo number_format($total, 2); ?></span>
             </div>
         </div>
     </div>

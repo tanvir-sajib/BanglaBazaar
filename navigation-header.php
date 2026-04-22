@@ -461,28 +461,35 @@ body { font-family: var(--font-body); }
     <!-- Icons -->
     <div class="bb-icons">
         <?php if (isset($_SESSION['user_id'])): ?>
-            <a href="user-dashboard.php" class="bb-icon-btn">
-                <i class="fas fa-user"></i><span>Account</span>
-            </a>
+            <div class="bb-user-wrap" style="position:relative;">
+                <button class="bb-icon-btn" id="userMenuBtn" style="border:none;background:none;cursor:pointer;font-family:inherit;">
+                    <i class="fas fa-user"></i>
+                    <span><?php echo htmlspecialchars(explode(' ', $_SESSION['user_name'])[0]); ?></span>
+                    <i class="fas fa-chevron-down" style="font-size:10px;"></i>
+                </button>
+                <div id="userDropdown" style="display:none;position:absolute;top:calc(100% + 8px);right:0;background:white;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,0.12);min-width:180px;z-index:9999;overflow:hidden;border:1px solid #f1f5f9;">
+                    <a href="user-dashboard.php" style="display:flex;align-items:center;gap:10px;padding:12px 16px;text-decoration:none;color:#0f172a;font-size:14px;font-weight:600;transition:background .15s;">
+                        <i class="fas fa-tachometer-alt" style="color:#6366f1;width:16px;"></i> Dashboard
+                    </a>
+                    <a href="wishlist.php" style="display:flex;align-items:center;gap:10px;padding:12px 16px;text-decoration:none;color:#0f172a;font-size:14px;font-weight:600;transition:background .15s;">
+                        <i class="fas fa-heart" style="color:#ef4444;width:16px;"></i> Wishlist
+                    </a>
+                    <a href="cart.php" style="display:flex;align-items:center;gap:10px;padding:12px 16px;text-decoration:none;color:#0f172a;font-size:14px;font-weight:600;transition:background .15s;">
+                        <i class="fas fa-shopping-bag" style="color:#f59e0b;width:16px;"></i> My Cart
+                    </a>
+                    <hr style="margin:4px 0;border:none;border-top:1px solid #f1f5f9;">
+                    <a href="logout.php" style="display:flex;align-items:center;gap:10px;padding:12px 16px;text-decoration:none;color:#ef4444;font-size:14px;font-weight:700;transition:background .15s;" onclick="return confirm('Logout?')">
+                        <i class="fas fa-sign-out-alt" style="width:16px;"></i> Logout
+                    </a>
+                </div>
+            </div>
         <?php else: ?>
             <a href="authentication.php" class="bb-icon-btn">
                 <i class="fas fa-user"></i><span>Login</span>
             </a>
         <?php endif; ?>
 
-        <a href="wishlist.php" class="bb-icon-btn">
-            <i class="fas fa-heart"></i><span>Wishlist</span>
-            <?php if ($wishlist_count > 0): ?>
-                <span class="bb-badge"><?php echo $wishlist_count; ?></span>
-            <?php endif; ?>
-        </a>
 
-        <a href="cart.php" class="bb-icon-btn">
-            <i class="fas fa-shopping-cart"></i><span>Cart</span>
-            <?php if ($cart_count > 0): ?>
-                <span class="bb-badge"><?php echo $cart_count; ?></span>
-            <?php endif; ?>
-        </a>
 
         <div class="bb-lang-cur">
             <select id="language">
@@ -601,6 +608,25 @@ body { font-family: var(--font-body); }
             if (!e.target.closest('.bb-mega-wrap')) {
                 megaDropdown.classList.remove('open');
             }
+        });
+    }
+    // User dropdown
+    const userMenuBtn = document.getElementById('userMenuBtn');
+    const userDropdown = document.getElementById('userDropdown');
+    if (userMenuBtn && userDropdown) {
+        userMenuBtn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            userDropdown.style.display = userDropdown.style.display === 'none' ? 'block' : 'none';
+        });
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.bb-user-wrap')) {
+                if (userDropdown) userDropdown.style.display = 'none';
+            }
+        });
+        // Hover highlight
+        userDropdown.querySelectorAll('a').forEach(a => {
+            a.addEventListener('mouseenter', () => a.style.background = '#f8fafc');
+            a.addEventListener('mouseleave', () => a.style.background = '');
         });
     }
 })();

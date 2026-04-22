@@ -53,6 +53,7 @@ $success = $_GET['registered'] ?? '';
                 <div class="success">Registration successful! Please login.</div>
             <?php endif; ?>
             <form action="authenticate.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
                 <div class="form-group">
                     <input type="email" name="email" placeholder="Email" required>
                 </div>
@@ -77,6 +78,7 @@ $success = $_GET['registered'] ?? '';
         <div class="auth-form" id="register-form" style="display:none;">
             <h2>Register</h2>
             <form action="register.php" method="POST">
+                <input type="hidden" name="csrf_token" value="<?php echo $_SESSION['csrf_token']; ?>">
                 <div class="form-group">
                     <input type="text" name="name" placeholder="Full Name" required>
                 </div>

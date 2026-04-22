@@ -9,24 +9,15 @@ if (!isset($_SESSION['user_id'])) {
 $user_id = $_SESSION['user_id'];
 
 // Fetch user details
-$user_result = $db->query("SELECT * FROM users WHERE id = $user_id");
-$user = $user_result->fetch_assoc();
+$us = $db->prepare("SELECT * FROM users WHERE id = ? LIMIT 1"); $us->bind_param("i", $user_id); $us->execute(); $user = $us->get_result()->fetch_assoc();
 
 // Fetch orders
-$orders = $db->query("SELECT * FROM orders WHERE user_id = $user_id ORDER BY created_at DESC LIMIT 5");
+$os = $db->prepare("SELECT * FROM orders WHERE user_id = ? ORDER BY created_at DESC LIMIT 10"); $os->bind_param("i", $user_id); $os->execute(); $orders = $os->get_result();
 
 // Fetch wishlist items
-$wishlist = $db->query("
-    SELECT p.* FROM wishlist w 
-    JOIN products p ON w.product_id = p.id 
-    WHERE w.user_id = $user_id
-");
+$ws = $db->prepare("SELECT p.* FROM wishlist w JOIN products p ON w.product_id = p.id WHERE w.user_id = ?"); $ws->bind_param("i", $user_id); $ws->execute(); $wishlist = $ws->get_result();
 
-// Fetch addresses (dummy for demo)
-$addresses = [
-    ['id' => 1, 'name' => 'John Doe', 'address' => '123 Main St, Apt 4B, New York, NY 10001', 'phone' => '123-456-7890', 'default' => true],
-    ['id' => 2, 'name' => 'Jane Doe', 'address' => '456 Oak Ave, Los Angeles, CA 90001', 'phone' => '987-654-3210', 'default' => false],
-];
+$ads = $db->prepare("SELECT * FROM user_addresses WHERE user_id = ? ORDER BY is_default DESC"); $ads->bind_param("i", $user_id); $ads->execute(); $addr_result = $ads->get_result(); $addresses = []; while($a = $addr_result->fetch_assoc()) $addresses[] = $a;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -101,7 +92,7 @@ $addresses = [
                     <div class="order-card">
                         <div style="display:flex; justify-content:space-between;">
                             <span><strong>Order #<?php echo $order['id']; ?></strong></span>
-                            <span>Total: $<?php echo number_format($order['total'], 2); ?></span>
+                            <span>Total: ৳<?php echo number_format($order['total_amount'] ?? $order['total'] ?? 0, 2); ?></span>
                             <span>Status: <span style="color:<?php echo $order['status'] == 'delivered' ? '#27ae60' : '#f39c12'; ?>"><?php echo ucfirst($order['status']); ?></span></span>
                         </div>
                         <div>Placed on: <?php echo date('M d, Y', strtotime($order['created_at'])); ?></div>
@@ -134,9 +125,9 @@ $addresses = [
                     <?php if ($wishlist->num_rows > 0): ?>
                         <?php while($item = $wishlist->fetch_assoc()): ?>
                         <div class="product-card" style="border:1px solid #eee; padding:15px; border-radius:8px;">
-                            <img src="images/<?php echo htmlspecialchars($item['image']); ?>" alt="" style="width:100%; height:120px; object-fit:contain;">
+                            <img src="uploads/products/<?php echo htmlspecialchars($item['image'] ?? ''); ?>" onerror="this.src='https://via.placeholder.com/150x120?text=Product'" alt="" style="width:100%; height:120px; object-fit:contain;">
                             <h4><?php echo htmlspecialchars($item['name']); ?></h4>
-                            <p class="price">$<?php echo $item['price']; ?></p>
+                            <p class="price">৳<?php echo number_format($item['price'], 2); ?></p>
                             <button onclick="addToCart(<?php echo $item['id']; ?>)" class="btn">Add to Cart</button>
                             <button onclick="removeFromWishlist(<?php echo $item['id']; ?>)" style="background:#e74c3c; margin-top:10px;">Remove</button>
                         </div>
